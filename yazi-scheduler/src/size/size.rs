@@ -25,7 +25,13 @@ impl Size {
 	}
 
 	pub(crate) async fn size(&self, task: SizeIn) -> Result<(), SizeOut> {
-		let length = provider::calculate(&task.target).await.unwrap_or(0);
+		let length = if task.target.as_local().is_some_and(|p| {
+			p.starts_with("/proc") || p.starts_with("/sys") || p.starts_with("/dev")
+		}) {
+			0
+		} else {
+			provider::calculate(&task.target).await.unwrap_or(0)
+		};
 		task.throttle.done((task.target, length), |buf| {
 			{
 				let mut loading = self.sizing.write();

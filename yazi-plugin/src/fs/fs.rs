@@ -41,6 +41,12 @@ fn access(lua: &Lua) -> mlua::Result<Function> {
 
 fn calc_size(lua: &Lua) -> mlua::Result<Function> {
 	lua.create_async_function(|lua, url: UrlRef| async move {
+		if let Some(path) = url.as_local() {
+			if path.starts_with("/proc") || path.starts_with("/sys") || path.starts_with("/dev") {
+				return (Value::Nil, Value::Nil).into_lua_multi(&lua);
+			}
+		}
+
 		let it = if let Some(path) = url.as_local() {
 			yazi_fs::provider::local::SizeCalculator::new(path).await.map(SizeCalculator::Local)
 		} else {

@@ -49,11 +49,27 @@ function M:seek(job)
 	end
 end
 
+local pseudo_prefixes = { "/proc", "/sys", "/dev" }
+
+local function is_pseudo(url)
+	local path = tostring(url)
+	for _, prefix in ipairs(pseudo_prefixes) do
+		if path == prefix or path:sub(1, #prefix + 1) == prefix .. "/" then
+			return true
+		end
+	end
+	return false
+end
+
 function M:spot(job)
 	self.size, self.last = 0, 0
 	self:spot_multi(job, false)
 
 	local url = job.file.url
+	if is_pseudo(url) then
+		self:spot_multi(job, true)
+		return
+	end
 	local it = fs.calc_size(url)
 	while it do
 		local next = it:recv()

@@ -28,6 +28,7 @@ impl Default for Loader {
 		let cache = HashMap::from_iter([
 			// Plugins
 			("archive".to_owned(), preset!("plugins/archive").into()),
+			("calc-sizes".to_owned(), preset!("plugins/calc-sizes").into()),
 			("code".to_owned(), preset!("plugins/code").into()),
 			("dds".to_owned(), preset!("plugins/dds").into()),
 			("empty".to_owned(), preset!("plugins/empty").into()),

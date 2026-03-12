@@ -8,11 +8,24 @@ local selected = ya.sync(function()
 	return urls
 end)
 
+local pseudo_prefixes = { "/proc", "/sys", "/dev" }
+
+local function is_pseudo(url)
+	local path = tostring(url)
+	for _, prefix in ipairs(pseudo_prefixes) do
+		if path == prefix or path:sub(1, #prefix + 1) == prefix .. "/" then
+			return true
+		end
+	end
+	return false
+end
+
 function M:spot(job)
 	self.sum, self.sizes, self.last, self.selected = 0, {}, 0, selected()
 	self:spot_multi(job, false)
 
 	for _, u in ipairs(self.selected) do
+		if is_pseudo(u) then goto continue end
 		local it, size = fs.calc_size(u), 0
 		while it do
 			local next = it:recv()
@@ -26,6 +39,7 @@ function M:spot(job)
 				break
 			end
 		end
+		::continue::
 	end
 
 	self:spot_multi(job, true)

@@ -21,6 +21,7 @@ impl Actor for UpdatePaged {
 		if !targets.is_empty() {
 			cx.tasks().fetch_paged(targets, &cx.mgr.mimetype);
 			cx.tasks().preload_paged(targets, &cx.mgr.mimetype);
+			cx.tasks().prework_paged_sizes(targets, &cx.current().files.sizes);
 		}
 		succ!();
 	}

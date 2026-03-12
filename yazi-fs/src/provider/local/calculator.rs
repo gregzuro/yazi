@@ -72,6 +72,29 @@ impl SizeCalculator {
 		.await
 	}
 
+	#[cfg(target_os = "linux")]
+	pub fn try_xattr_size(path: &Path) -> Option<u64> {
+		use std::ffi::CString;
+		let c_path = CString::new(path.as_os_str().as_encoded_bytes()).ok()?;
+		let name = b"ceph.dir.rbytes\0";
+
+		let mut buf = [0u8; 32];
+		let len = unsafe {
+			libc::getxattr(
+				c_path.as_ptr(),
+				name.as_ptr() as *const libc::c_char,
+				buf.as_mut_ptr() as *mut libc::c_void,
+				buf.len(),
+			)
+		};
+
+		if len <= 0 {
+			return None;
+		}
+
+		std::str::from_utf8(&buf[..len as usize]).ok()?.trim().parse().ok()
+	}
+
 	fn next_chunk(buf: &mut VecDeque<Either<PathBuf, std::fs::ReadDir>>) -> Option<u64> {
 		let (mut i, mut size, now) = (0, 0, Instant::now());
 		macro_rules! pop_and_continue {

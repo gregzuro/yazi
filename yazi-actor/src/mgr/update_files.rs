@@ -43,6 +43,14 @@ impl UpdateFiles {
 		let url = op.cwd();
 		cx.tab_mut().selected.apply_op(&op);
 
+		// Invalidate cached parent size when directory contents are modified
+		if matches!(
+			op,
+			FilesOp::Creating(..) | FilesOp::Deleting(..) | FilesOp::Upserting(..) | FilesOp::Updating(..)
+		) {
+			Self::invalidate_parent_size(cx, url);
+		}
+
 		if url == cx.cwd() {
 			Self::update_current(cx, op)
 		} else if matches!(cx.parent(), Some(p) if *url == p.url) {
@@ -93,6 +101,31 @@ impl UpdateFiles {
 			act!(mgr:peek, cx, true)?;
 		}
 		succ!();
+	}
+
+	fn invalidate_parent_size(cx: &mut Ctx, url: &yazi_shared::url::UrlBuf) {
+		let Some((parent, urn)) = url.pair() else { return };
+
+		let tab = cx.tab_mut();
+
+		// Check current folder
+		if tab.current.url == parent {
+			tab.current.files.invalidate_size(urn);
+			return;
+		}
+
+		// Check parent folder
+		if let Some(f) = tab.parent.as_mut() {
+			if f.url == parent {
+				f.files.invalidate_size(urn);
+				return;
+			}
+		}
+
+		// Check history
+		if let Some(f) = tab.history.get_mut(&parent) {
+			f.files.invalidate_size(urn);
+		}
 	}
 
 	fn update_history(cx: &mut Ctx, op: FilesOp) -> Result<Data> {

@@ -31,6 +31,16 @@ impl Partitions {
 		self.inner.iter().find(|p| p.rdev == Some(dev))
 	}
 
+	#[cfg(unix)]
+	pub fn by_path(&self, path: &std::path::Path) -> Option<&Partition> {
+		self.inner
+			.iter()
+			.filter_map(|p| p.dist.as_deref().map(|d| (p, d)))
+			.filter(|(_, d)| path.starts_with(d))
+			.max_by_key(|(_, d)| d.as_os_str().len())
+			.map(|(p, _)| p)
+	}
+
 	pub fn timeless(&self, _cha: Cha) -> bool {
 		#[cfg(any(target_os = "linux", target_os = "macos"))]
 		{
@@ -51,6 +61,42 @@ impl Partitions {
 		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 		{
 			// For now, assume other targets emit change notifications correctly
+			false
+		}
+	}
+
+	pub fn is_network(&self, _cha: Cha) -> bool {
+		#[cfg(any(target_os = "linux", target_os = "macos"))]
+		{
+			self.by_dev(_cha.dev).is_some_and(|p| p.is_network())
+		}
+		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+		{
+			false
+		}
+	}
+
+	pub fn is_pseudo(&self, _cha: Cha, _path: Option<&std::path::Path>) -> bool {
+		use std::path::Path;
+
+		if let Some(path) = _path {
+			if path.starts_with(Path::new("/proc"))
+				|| path.starts_with(Path::new("/sys"))
+				|| path.starts_with(Path::new("/dev"))
+			{
+				return true;
+			}
+		}
+		false
+	}
+
+	pub fn is_ceph(&self, _cha: Cha) -> bool {
+		#[cfg(any(target_os = "linux", target_os = "macos"))]
+		{
+			self.by_dev(_cha.dev).is_some_and(|p| p.is_ceph())
+		}
+		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+		{
 			false
 		}
 	}

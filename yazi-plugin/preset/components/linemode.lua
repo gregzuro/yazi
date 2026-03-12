@@ -27,10 +27,14 @@ end
 function Linemode:size()
 	local size = self._file:size()
 	if size then
-		return ya.readable_size(size)
+		local mb = string.format("%.1f", size / 1048576)
+		local int, dec = mb:match("^(%d+)(%..*)")
+		int = int:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+		return int .. dec .. " MB"
+	elseif self._file.cha.is_dir then
+		return ""
 	else
-		local folder = cx.active:history(self._file.url)
-		return folder and tostring(#folder.files) or ""
+		return ""
 	end
 end
 

@@ -28,6 +28,26 @@ impl Partition {
 		matches!(b, b"fuse.rclone")
 	}
 
+	// Match network mount types where recursive size calculation is expensive
+	// and should only be user-initiated.
+	pub fn is_network(&self) -> bool {
+		let b: &[u8] = self.fstype.as_ref().map_or(b"", |s| s.as_encoded_bytes());
+		matches!(b, b"nfs" | b"nfs4" | b"cifs" | b"smb" | b"smbfs" | b"9p" | b"afs" | b"fuse.sshfs")
+	}
+
+	// Match ceph mount types where directory sizes can be read from xattrs.
+	pub fn is_ceph(&self) -> bool {
+		let b: &[u8] = self.fstype.as_ref().map_or(b"", |s| s.as_encoded_bytes());
+		matches!(b, b"ceph")
+	}
+
+	pub fn is_pseudo(&self) -> bool {
+		let b: &[u8] = self.fstype.as_ref().map_or(b"", |s| s.as_encoded_bytes());
+		matches!(b, b"proc" | b"sysfs" | b"devtmpfs" | b"devpts" | b"binfmt_misc" | b"bpf"
+			| b"cgroup2" | b"configfs" | b"debugfs" | b"fusectl" | b"hugetlbfs"
+			| b"mqueue" | b"pstore" | b"securityfs" | b"tracefs" | b"autofs")
+	}
+
 	#[rustfmt::skip]
 	pub fn systemic(&self) -> bool {
 		let _b: &[u8] = self.fstype.as_ref().map_or(b"", |s| s.as_encoded_bytes());

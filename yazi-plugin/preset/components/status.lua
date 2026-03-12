@@ -8,10 +8,12 @@ Status = {
 	_left = {
 		{ "mode", id = 1, order = 1000 },
 		{ "size", id = 2, order = 2000 },
+		{ "perm", id = 4, order = 2400 },
+		{ "perm_octal", id = 7, order = 2500 },
+		{ "mtime", id = 8, order = 2600 },
 		{ "name", id = 3, order = 3000 },
 	},
 	_right = {
-		{ "perm", id = 4, order = 1000 },
 		{ "percent", id = 5, order = 2000 },
 		{ "position", id = 6, order = 3000 },
 	},
@@ -53,7 +55,7 @@ function Status:size()
 
 	local style = self:style()
 	return ui.Line {
-		ui.Span(" " .. ya.readable_size(size) .. " "):style(style.alt),
+		ui.Span(string.format(" %9s ", ya.readable_size(size))):style(style.alt),
 		ui.Span(th.status.sep_left.close):fg(style.alt:bg()),
 	}
 end
@@ -78,7 +80,7 @@ function Status:perm()
 		return ""
 	end
 
-	local spans = {}
+	local spans = { ui.Span(" ") }
 	for i = 1, #perm do
 		local c = perm:sub(i, i)
 		local style = th.status.perm_type
@@ -91,9 +93,33 @@ function Status:perm()
 		elseif c == "x" or c == "s" or c == "S" or c == "t" or c == "T" then
 			style = th.status.perm_exec
 		end
-		spans[i] = ui.Span(c):style(style)
+		spans[i + 1] = ui.Span(c):style(style)
 	end
 	return ui.Line(spans)
+end
+
+function Status:perm_octal()
+	local h = self._current.hovered
+	if not h then return "" end
+	local perm = h.cha:perm()
+	if not perm then return "" end
+
+	local function triplet(r, w, x)
+		return (r == "r" and 4 or 0) + (w == "w" and 2 or 0) + (x ~= "-" and 1 or 0)
+	end
+
+	local owner = triplet(perm:sub(2,2), perm:sub(3,3), perm:sub(4,4))
+	local group = triplet(perm:sub(5,5), perm:sub(6,6), perm:sub(7,7))
+	local other = triplet(perm:sub(8,8), perm:sub(9,9), perm:sub(10,10))
+	return string.format(" (%d%d%d)", owner, group, other)
+end
+
+function Status:mtime()
+	local h = self._current.hovered
+	if not h then return "" end
+	local time = math.floor(h.cha.mtime or 0)
+	if time == 0 then return "" end
+	return " " .. os.date("%Y/%m/%d %H:%M:%S", time)
 end
 
 function Status:percent()
